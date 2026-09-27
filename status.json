@@ -1,0 +1,18 @@
+{
+ "generated_at": "2026-12-25T16:01:39.364855+00:00",
+ "generated_jst": "12/26 01:01",
+ "alert": "あり",
+ "message": "FXボード 01:01　仕組みの不調：ドル指数",
+ "ready": [],
+ "health_warn": [
+  "ドル指数"
+ ],
+ "decision": {
+  "verdict": "closed",
+  "title": "市場が閉まっています（週末・休場）",
+  "lead": "判断はありません。",
+  "reasons": [],
+  "next_look_label": "12/28 08:45",
+  "candidates": []
+ }
+}
