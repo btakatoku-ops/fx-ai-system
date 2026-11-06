@@ -53,6 +53,12 @@ def scan_recent(hours: float) -> List[Path]:
     limit = time.time() - hours * 3600
     found = [p for p in root.glob("**/artifact-files/*/index.html")
              if p.is_file() and p.stat().st_mtime >= limit]
+    # 2026-11 のアプリ更新で、アーティファクトは claude-artifacts の read_file（paths: ["index.html"]）で
+    # 読むようになった。保存先は ~/.claude/projects/<作業場所>/<セッション>/tool-results/ の下。
+    projects = Path.home() / ".claude" / "projects"
+    if projects.exists():
+        found += [p for p in projects.glob("*/*/tool-results/mcp-claude-artifacts-blob-*.html")
+                  if p.is_file() and p.stat().st_mtime >= limit]
     return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)[:12]
 
 
