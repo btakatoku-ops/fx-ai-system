@@ -189,6 +189,89 @@ def parse(html: str) -> Dict:
             "pairs": pairs}
 
 
+# ------------------------------------------------------------ ダッシュボード版（2026-11-27〜）
+#
+# ブリーフは「FXデイトレ・ダッシュボード」（claude.ai のデータ型アーティファクト）になり、
+# 中身は HTML ではなく、その保存領域の行になった。
+#   data/fx/plans/<日付>_<銘柄>  … {date, pair, verdict, action, note, ...}（1日5行）
+#   data/fx/briefs/<日付>       … {date, headline, as_of, sources}
+# **取り込むのは向き（verdict）と、除外・見送りかどうか（action）と、一言（note）だけ。**
+# 指値・損切り・利確は「発注」の材料なので、このアプリには持ち込まない（決まり 4）。
+# 4つのシグナル（トレンド・モメンタム・ファンダ・レンジ）はこの版には無い。**推測で埋めない**ので、
+# ファンダの見立ては取り込まれない（前の見立てが日付つきで残る）。
+
+_STORE_VERDICT = {"up": "up", "down": "down", "neutral": "neutral", "conflict": "conflict"}
+_STORE_ACTION = {"order": "候補あり", "skip": "見送り", "exclude": "除外"}
+_LEAN_MARK = {"up": "▲", "down": "▼", "neutral": "■", "conflict": "■対立"}
+STORE_RUN_HOUR = 8          # ダッシュボードは平日朝 8:00 JST の定期実行で更新される（時刻は書かれていない）
+
+
+def from_store(rows: List[Dict], brief: Optional[Dict] = None) -> Dict:
+    """ダッシュボードの行（同じ日付のもの）を、HTML 版と同じ形にする。
+
+    向きか行動が読めない行は捨てる（推測しない）。1行も残らなければ ``BriefFormatError``。
+    """
+    dates = {str(r.get("date")) for r in rows}
+    if len(dates) != 1:
+        raise BriefFormatError(f"日付の違う行が混ざっています: {sorted(dates)}")
+    day = date.fromisoformat(dates.pop())
+    pairs: Dict[str, Dict] = {}
+    for r in rows:
+        sym = _pair_symbol(str(r.get("pair") or ""))
+        lean = _STORE_VERDICT.get(str(r.get("verdict")))
+        action = str(r.get("action"))
+        if sym is None or lean is None or action not in _STORE_ACTION:
+            continue
+        pairs[sym] = {
+            "lean": lean,
+            "excluded": action in ("skip", "exclude"),
+            "verdict_raw": f"{_LEAN_MARK[lean]} {_STORE_ACTION[action]}",
+            "summary": str(r.get("note") or ""),
+            "signals": {},
+        }
+    if not pairs:
+        raise BriefFormatError("ダッシュボードの行から向きを読めませんでした（形式が変わった可能性）")
+    at = datetime(day.year, day.month, day.day, STORE_RUN_HOUR, 0, tzinfo=JST)
+    doc = {"brief_at": at.isoformat(), "brief_date": day.isoformat(), "pairs": pairs,
+           "format": "dashboard", "brief_at_note": "時刻は定期実行の予定時刻（ダッシュボードに時刻の記載なし）"}
+    if brief and str(brief.get("date")) == day.isoformat() and brief.get("headline"):
+        doc["headline"] = str(brief["headline"])
+    return doc
+
+
+def read_store_dir(root: Path) -> List[Dict]:
+    """``ArtifactData`` の out_dir に保存された行を、日付ごとにまとめて読む。
+
+    ``<root>/**/data/fx/plans/*.json`` と ``<root>/**/data/fx/briefs/*.json`` を探す。
+    返すのは日付ごとの ``from_store`` の結果（読めない日は飛ばす）。
+    """
+    by_day: Dict[str, List[Dict]] = {}
+    briefs: Dict[str, Dict] = {}
+    for p in Path(root).glob("**/data/fx/plans/*.json"):
+        try:
+            r = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        r = r.get("data", r) if isinstance(r, dict) else r
+        if isinstance(r, dict) and r.get("date"):
+            by_day.setdefault(str(r["date"]), []).append(r)
+    for p in Path(root).glob("**/data/fx/briefs/*.json"):
+        try:
+            b = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        b = b.get("data", b) if isinstance(b, dict) else b
+        if isinstance(b, dict) and b.get("date"):
+            briefs[str(b["date"])] = b
+    out = []
+    for day, rows in by_day.items():
+        try:
+            out.append(from_store(rows, briefs.get(day)))
+        except (BriefFormatError, ValueError):
+            continue
+    return out
+
+
 def pick_newest(docs: List[Dict]) -> Optional[Dict]:
     return max(docs, key=lambda d: d["brief_at"]) if docs else None
 
@@ -226,7 +309,9 @@ def merge_fundamentals(views: Dict[str, Dict], doc: Dict, url: str,
             continue
         fund = p["signals"].get("fundamentals")
         if not fund:
-            result[sym] = "ファンダの欄が読めないので取り込みません"
+            result[sym] = ("この版（ダッシュボード）にはファンダの欄が無いので取り込みません"
+                           if doc.get("format") == "dashboard"
+                           else "ファンダの欄が読めないので取り込みません")
             continue
         cur = views.get(sym) or {}
         manual = cur and not str(cur.get("source", "")).startswith(SOURCE_PREFIX)

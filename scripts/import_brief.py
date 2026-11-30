@@ -62,6 +62,11 @@ def scan_recent(hours: float) -> List[Path]:
     return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)[:12]
 
 
+# ダッシュボード版（2026-11-27〜）の行の置き場。定期タスクが ArtifactData の out_dir に
+# ここを渡して保存する。data/briefs/ は git の対象外（公開しない）
+STORE_DIR = ROOT / "data" / "briefs" / "store"
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -74,6 +79,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                          "定期タスクが毎日同じコマンドで呼べるように（許可を前もって出せる）")
     ap.add_argument("--scan-hours", type=float, default=3.0,
                     help="--scan-recent で探す範囲（何時間前までに保存されたものか）")
+    ap.add_argument("--store", default=None,
+                    help="ダッシュボード版の行を保存したフォルダ（--scan-recent では "
+                         "data/briefs/store も自動で読む）")
     ap.add_argument("--url", action="append", default=[],
                     help="アーティファクトの URL（HTML と同じ順に。省略可）")
     ap.add_argument("--allow-old", action="store_true",
@@ -86,8 +94,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     paths = list(a.html)
     if a.scan_recent:
         paths += [str(p) for p in scan_recent(a.scan_hours)]
-    if not paths:
-        print("取り込む HTML がありません（--scan-recent で見つからなかった）。")
+    stores = [Path(a.store)] if a.store else []
+    if a.scan_recent and STORE_DIR.exists():
+        stores.append(STORE_DIR)
+    for st in stores:
+        for doc in bi.read_store_dir(st):
+            doc["url"] = ""
+            docs.append(doc)
+            print(f"・{doc['brief_date']} のダッシュボード（{len(doc['pairs'])} 銘柄）: {st}")
+    if not paths and not docs:
+        print("取り込むブリーフがありません（HTML もダッシュボードの行も見つからなかった）。")
         return 2
     for i, path in enumerate(paths):
         url = a.url[i] if i < len(a.url) else ""
@@ -133,7 +149,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     lean_ja = {"up": "▲上", "down": "▼下", "neutral": "■中立", "conflict": "■対立"}
     for sym, msg in result.items():
         p = doc["pairs"][sym]
-        marks = " ".join(f"{ja.get(k, k)}{v['mark']}" for k, v in p["signals"].items())
+        marks = (" ".join(f"{ja.get(k, k)}{v['mark']}" for k, v in p["signals"].items())
+                 or "（4シグナルはこの版に無し）")
         print(f"  {sym}: ファンダ {msg} ／ ブリーフの判定 {lean_ja.get(p['lean'], '—')}"
               f"{'（除外・見送り）' if p['excluded'] else ''} ／ {marks}")
     return 0

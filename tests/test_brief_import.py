@@ -247,3 +247,82 @@ def test_an_existing_boards_table_gets_the_new_columns(tmp_path):
     con.close()
     rows = board_log.recent(f"sqlite:///{db.as_posix()}")
     assert len(rows) == 1 and "brief_lean" in rows[0]
+
+
+# ------------------------------------------------ ダッシュボード版（2026-11-27〜）
+
+
+def _srow(day, pair, verdict="down", action="skip", **kw):
+    r = {"date": day, "pair": pair, "verdict": verdict, "action": action, "note": "一言",
+         "entry": None, "sl": None, "tp1": None, "side": None}
+    r.update(kw)
+    return r
+
+
+def test_dashboard_rows_become_the_same_shape():
+    rows = [_srow("2026-11-30", "USD/JPY", "neutral", "skip"),
+            _srow("2026-11-30", "GBP/USD", "conflict", "exclude"),
+            _srow("2026-11-30", "EUR/USD", "down", "order", entry=1.09, sl=1.1, side="sell")]
+    d = bi.from_store(rows, {"date": "2026-11-30", "headline": "本日は発注なし"})
+    assert d["brief_date"] == "2026-11-30" and d["brief_at"].startswith("2026-11-30T08:00")
+    assert d["pairs"]["USDJPY"]["lean"] == "neutral" and d["pairs"]["USDJPY"]["excluded"]
+    assert d["pairs"]["GBPUSD"]["lean"] == "conflict" and d["pairs"]["GBPUSD"]["excluded"]
+    assert d["pairs"]["EURUSD"]["lean"] == "down" and not d["pairs"]["EURUSD"]["excluded"]
+    # 発注の材料（指値・損切り・利確）は持ち込まない
+    assert "entry" not in json.dumps(d) and "1.09" not in json.dumps(d)
+    assert all(p["signals"] == {} for p in d["pairs"].values())
+
+
+def test_unreadable_dashboard_rows_are_not_guessed():
+    rows = [_srow("2026-11-30", "USD/JPY", "sideways"), _srow("2026-11-30", "XX", "up"),
+            _srow("2026-11-30", "EUR/JPY", "up", "maybe")]
+    with pytest.raises(bi.BriefFormatError):
+        bi.from_store(rows)
+    with pytest.raises(bi.BriefFormatError):
+        bi.from_store([_srow("2026-11-27", "USD/JPY"), _srow("2026-11-30", "EUR/JPY")])
+
+
+def test_the_dashboard_has_no_fundamentals_so_none_are_imported():
+    d = bi.from_store([_srow("2026-11-30", "USD/JPY", "up", "order")])
+    views = {"USDJPY": {"view": "down", "source": "手入力", "as_of": "2026-11-20"}}
+    res = bi.merge_fundamentals(views, d, "", ["USDJPY"])
+    assert "ファンダの欄が無い" in res["USDJPY"]
+    assert views["USDJPY"]["view"] == "down"                  # 前の見立てはそのまま
+
+
+def _store(tmp_path, day):
+    d = tmp_path / "store" / "data" / "fx"
+    (d / "plans").mkdir(parents=True)
+    (d / "briefs").mkdir(parents=True)
+    for pair, v in (("USD/JPY", "neutral"), ("GBP/JPY", "down")):
+        (d / "plans" / f"{day}_{pair.replace('/', '')}.json").write_text(
+            json.dumps(_srow(day, pair, v), ensure_ascii=False), encoding="utf-8")
+    (d / "plans" / "2020-01-06_USDJPY.json").write_text(
+        json.dumps(_srow("2020-01-06", "USD/JPY", "up")), encoding="utf-8")
+    (d / "briefs" / f"{day}.json").write_text(
+        json.dumps({"date": day, "headline": "見出し"}, ensure_ascii=False), encoding="utf-8")
+    return tmp_path / "store"
+
+
+def test_todays_dashboard_is_imported_from_the_store(tmp_path):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import import_brief
+
+    today = datetime.now(JST).date().isoformat()
+    store = _store(tmp_path, today)
+    code = import_brief.main(["--store", str(store), "--fundamentals", str(tmp_path / "f.json"),
+                              "--briefs-dir", str(tmp_path / "briefs")])
+    assert code == 0
+    latest = json.loads((tmp_path / "briefs" / "latest.json").read_text(encoding="utf-8"))
+    assert latest["brief_date"] == today and latest["format"] == "dashboard"
+    assert latest["pairs"]["GBPJPY"]["lean"] == "down"
+
+
+def test_an_old_dashboard_is_not_used_as_today(tmp_path):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import import_brief
+
+    store = _store(tmp_path, "2020-01-07")
+    code = import_brief.main(["--store", str(store), "--fundamentals", str(tmp_path / "f.json"),
+                              "--briefs-dir", str(tmp_path / "briefs")])
+    assert code == 2 and not (tmp_path / "briefs").exists()
