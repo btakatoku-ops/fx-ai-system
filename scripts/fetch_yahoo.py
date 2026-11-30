@@ -268,15 +268,28 @@ def fill_gaps(coarse: List[Dict], fine: List[Dict], factor: int,
     return [merged[k] for k in sorted(merged)], added
 
 
-def write_csv(path: Path, rows: List[Dict]) -> None:
+# 差し替えを待つ長さ（秒）。**16秒では足りなかった**：11/02〜11/12 に「アクセスが拒否されました」
+# で取り込みが19回止まった。フォルダが OneDrive の下にあり、書いた直後のファイルを同期や
+# ウイルス対策が数十秒つかんでいることがある。待つのは差し替えだけで、データの期限は変えない。
+REPLACE_WAIT = 90.0
+LOCK_NAME = ".fetch.lock"
+
+
+def write_csv(path: Path, rows: List[Dict], wait: Optional[float] = None) -> None:
     """一時ファイルに書いてから差し替える。
 
-    **書いている途中のファイルを画面に読ませない。** 取引時間中は1時間ごとに
-    取り込み直すので、画面が読む瞬間と重なりうる。Windows では読んでいる
-    最中の差し替えが失敗することがあるので、少し待って何度か試す。
+    **書いている途中のファイルを画面に読ませない。** 取引時間中は5分ごとに
+    取り込み直すので、画面が読む瞬間と重なりうる。Windows では誰かが開いている
+    最中の差し替えが失敗するので、間を広げながら最大 ``REPLACE_WAIT`` 秒試す。
+
+    - 一時ファイルの名前に**プロセス番号を入れる**。同じ名前だと、重なって動いた別の回が
+      こちらの一時ファイルを先に差し替えてしまい「ファイルが見つかりません」で止まった（11/11）。
+    - 差し替えられなければ一時ファイルを消して例外を出す。**元のファイルはそのまま**残る。
     """
+    import os
+
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     with tmp.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["timestamp", "open", "high", "low", "close", "volume"])
@@ -286,17 +299,106 @@ def write_csv(path: Path, rows: List[Dict]) -> None:
                 f"{r['open']:.6f}", f"{r['high']:.6f}",
                 f"{r['low']:.6f}", f"{r['close']:.6f}", f"{r['volume']:.0f}",
             ])
-    for attempt in range(10):
+    limit = time.monotonic() + (REPLACE_WAIT if wait is None else wait)
+    delay = 0.3
+    while True:
         try:
             tmp.replace(path)
             return
         except PermissionError:
-            time.sleep(0.3 * (attempt + 1))
-    tmp.replace(path)                           # 最後は例外をそのまま出す
+            if time.monotonic() >= limit:
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+                raise
+            time.sleep(delay)
+            delay = min(delay * 1.6, 5.0)
+
+
+class FetchLock:
+    """取り込みを**同時に1つだけ**にする（2026-11-12）。
+
+    5分ごとの取り込みは、Yahoo が遅いと1回が10分を超える（11/11 は 859秒・615秒）。
+    タスクの時間切れで止まるのは起動役（wscript）だけで、Python は動き続けるので、
+    次の回と重なって同じファイルを書き合っていた。OS のファイルロックを使うので、
+    プロセスが落ちればロックも自動で外れる（古いロックが残って止まり続けることはない）。
+    """
+
+    def __init__(self, out_dir: Path):
+        self.path = out_dir / LOCK_NAME
+        self.f = None
+
+    def acquire(self, wait: float) -> bool:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        limit = time.monotonic() + max(wait, 0.0)
+        while True:
+            f = open(self.path, "a+")
+            try:
+                if sys.platform == "win32":
+                    import msvcrt
+                    f.seek(0)
+                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self.f = f
+                return True
+            except OSError:
+                f.close()
+                if time.monotonic() >= limit:
+                    return False
+                time.sleep(2.0)
+
+    def release(self) -> None:
+        if self.f is None:
+            return
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+                self.f.seek(0)
+                msvcrt.locking(self.f.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(self.f.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
+        self.f.close()
+        self.f = None
+
+
+def clean_stale_tmp(out_dir: Path, hours: float = 1.0) -> int:
+    """落ちた回が残した一時ファイルを消す（ロックを取ってから呼ぶ）。"""
+    limit = time.time() - hours * 3600
+    n = 0
+    for p in out_dir.glob("*.tmp"):
+        try:
+            if p.stat().st_mtime < limit:
+                p.unlink()
+                n += 1
+        except OSError:
+            pass
+    return n
+
+
+def _write(path: Path, rows: List[Dict], failed: List[str]) -> bool:
+    """1つ書く。書けなければ記録して続ける（**元のファイルは前の内容のまま**）。
+
+    以前は1つの差し替えに失敗すると例外で全体が止まり、残りの銘柄がすべて古いままになった
+    （11/11 の朝は全銘柄の H1 が 8.7時間前で除外）。失敗は ``failed`` に残し、終了コードで知らせる。
+    """
+    try:
+        write_csv(path, rows)
+        return True
+    except OSError as exc:
+        print(f"  × {path.name}: 書き込めません（{type(exc).__name__}: {exc}）。前のファイルのままです")
+        failed.append(path.name)
+        return False
 
 
 def fetch_pair(pair: str, out_dir: Path, pause: float,
-               recent: bool = False) -> Dict[str, int]:
+               recent: bool = False, failed: Optional[List[str]] = None) -> Dict[str, int]:
+    failed = [] if failed is None else failed
     counts: Dict[str, int] = {}
     sym = urllib.parse.quote(yahoo_symbol(pair), safe="")
     by_tf: Dict[str, List[Dict]] = {}
@@ -339,8 +441,8 @@ def fetch_pair(pair: str, out_dir: Path, pause: float,
         counts["H1"] = len(filled)
 
     for tf in ("M5", "M15", "H1"):
-        if tf in by_tf:
-            write_csv(out_dir / f"{pair}_{tf}.csv", by_tf[tf])
+        if tf in by_tf and not _write(out_dir / f"{pair}_{tf}.csv", by_tf[tf], failed):
+            counts.pop(tf, None)
 
     for tf, (src, factor) in RESAMPLE.items():
         if src not in by_tf:
@@ -348,7 +450,8 @@ def fetch_pair(pair: str, out_dir: Path, pause: float,
         rows = resample(by_tf[src], factor, {"H1": 60}[src])
         if not rows:
             continue
-        write_csv(out_dir / f"{pair}_{tf}.csv", rows)
+        if not _write(out_dir / f"{pair}_{tf}.csv", rows, failed):
+            continue
         counts[tf] = len(rows)
         print(f"  {pair} {tf}: {len(rows)}本（{src} を{factor}本ずつまとめた）")
     return counts
@@ -371,6 +474,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     help="1回の取得ごとに空ける秒数")
     ap.add_argument("--recent", action="store_true",
                     help="直近だけ取って、いまのファイルに継ぎ足す（取引時間中の取り直し用）")
+    ap.add_argument("--wait", type=float, default=0.0,
+                    help="別の取り込みが動いている時に待つ秒数。待っても空かなければ見送る（終了コード 3）")
     a = ap.parse_args(argv)
 
     pairs = ([p.strip().upper() for p in a.pairs.split(",") if p.strip()]
@@ -379,14 +484,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not out_dir.is_absolute():
         out_dir = ROOT / out_dir
 
-    print(f"取り寄せ先: Yahoo Finance / 書き出し: {out_dir}")
-    print(f"銘柄 {len(pairs)} 件\n")
+    lock = FetchLock(out_dir)
+    if not lock.acquire(a.wait):
+        print(f"前の取り込みがまだ動いているので、この回は見送ります（{a.wait:.0f}秒待ちました）。")
+        return SKIPPED
+    try:
+        clean_stale_tmp(out_dir)
+        print(f"取り寄せ先: Yahoo Finance / 書き出し: {out_dir}")
+        print(f"銘柄 {len(pairs)} 件\n")
 
-    ok, ng = [], []
-    for i, pair in enumerate(pairs, 1):
-        print(f"[{i}/{len(pairs)}] {pair}")
-        counts = fetch_pair(pair, out_dir, a.pause, recent=a.recent)
-        (ok if len(counts) == 4 else ng).append(pair)
+        ok, ng, failed = [], [], []
+        for i, pair in enumerate(pairs, 1):
+            print(f"[{i}/{len(pairs)}] {pair}")
+            counts = fetch_pair(pair, out_dir, a.pause, recent=a.recent, failed=failed)
+            (ok if len(counts) == 4 else ng).append(pair)
+    finally:
+        lock.release()
 
     print(f"\n揃った銘柄 {len(ok)} 件")
     if ng:
@@ -395,7 +508,14 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     print("\n注意: intraday は Yahoo 側の制限で M5/M15 が約60日ぶんまでです。")
     print("      H4 は H1 から作った合成足です（Yahoo に4時間足が無いため）。")
+    if failed:
+        # 失敗を隠さない。ほかの銘柄は書けているが、終了コードで知らせる
+        print(f"書き込めなかったファイル {len(failed)} 件（前の内容のまま）: {', '.join(failed)}")
+        return 1
     return 0
+
+
+SKIPPED = 3
 
 
 if __name__ == "__main__":

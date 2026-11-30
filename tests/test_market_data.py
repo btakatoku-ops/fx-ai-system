@@ -304,3 +304,27 @@ def test_csv_is_reread_after_the_file_changes(tmp_path):
     assert len(provider.get_candles("USDJPY", "M15", limit=500).candles) == 100
     write(150)
     assert len(provider.get_candles("USDJPY", "M15", limit=500).candles) == 150
+
+
+def test_old_versions_of_a_rewritten_csv_are_not_kept(tmp_path):
+    """**5分ごとに書き直すファイルの古い版を溜めない**（API が 1.7GB まで膨らんだ。2026-11-30）。"""
+    import os
+    from datetime import datetime, timedelta, timezone
+
+    import app.market_data as md
+    from app.market_data import CSVMarketDataProvider
+
+    path = tmp_path / "USDJPY_M15.csv"
+    base = datetime(2026, 9, 1, tzinfo=timezone.utc)
+    provider = CSVMarketDataProvider(tmp_path)
+    for n in range(5):
+        lines = ["timestamp,open,high,low,close,volume"]
+        for i in range(100 + n):
+            t = base + timedelta(minutes=15 * i)
+            lines.append(f"{t.isoformat()},150.0,150.1,149.9,150.05,0")
+        path.write_text("\n".join(lines), encoding="utf-8")
+        os.utime(path, ns=(10**18 + n, 10**18 + n))
+        got = provider.get_candles("USDJPY", "M15", limit=500)
+        assert len(got.candles) == 100 + n                     # 新しい中身を返す
+    mine = [k for k in md._CSV_CACHE if k == str(path)]
+    assert len(mine) == 1

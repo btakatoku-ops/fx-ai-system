@@ -169,10 +169,25 @@ class MockMarketDataProvider(MarketDataProvider):
 
 # ---------------------------------------------------------------- CSV
 
-# 読み込んだ CSV を覚えておく。鍵は (場所, 更新時刻, 大きさ)。
-# **取り込み直せば鍵が変わるので、古い中身が残ることはない。**
-_CSV_CACHE: Dict[Tuple[str, int, int], Tuple[List["Candle"], List[str]]] = {}
-_CSV_CACHE_MAX = 200
+# 読み込んだ CSV を覚えておく。**1つのファイルにつき、いちばん新しい中身を1つだけ。**
+# 以前は鍵を (場所, 更新時刻, 大きさ) にして200件まで溜めていたため、5分ごとに書き直される
+# ファイルの古い版が残り続け、API が 1.7GB まで膨らんだ（2026-11-30。PC が重くなる一因）。
+# いまは場所を鍵にし、更新時刻と大きさが違えば読み直して置き換える。
+_CSV_CACHE: Dict[str, Tuple[int, int, Tuple[List["Candle"], List[str]]]] = {}
+_CSV_CACHE_MAX = 400          # ファイルの数の上限（data/real は約100）
+
+
+def _cache_get(path: Path, stat) -> Optional[Tuple[List["Candle"], List[str]]]:
+    got = _CSV_CACHE.get(str(path))
+    if got and got[0] == stat.st_mtime_ns and got[1] == stat.st_size:
+        return got[2]
+    return None
+
+
+def _cache_put(path: Path, stat, value: Tuple[List["Candle"], List[str]]) -> None:
+    if str(path) not in _CSV_CACHE and len(_CSV_CACHE) >= _CSV_CACHE_MAX:
+        _CSV_CACHE.clear()
+    _CSV_CACHE[str(path)] = (stat.st_mtime_ns, stat.st_size, value)
 
 
 class CSVMarketDataProvider(MarketDataProvider):
@@ -220,8 +235,7 @@ class CSVMarketDataProvider(MarketDataProvider):
             stat = path.stat()
         except OSError as exc:
             raise MarketDataError(f"CSV を読めません: {path.name}（{exc}）")
-        key = (str(path), stat.st_mtime_ns, stat.st_size)
-        cached = _CSV_CACHE.get(key)
+        cached = _cache_get(path, stat)
         if cached is not None:
             return cached
 
@@ -245,10 +259,8 @@ class CSVMarketDataProvider(MarketDataProvider):
             dedup[c.timestamp] = c
         ordered = [dedup[k] for k in sorted(dedup)]
 
-        # 覚えておくのは少数のファイルだけ。**際限なく溜めない。**
-        if len(_CSV_CACHE) > _CSV_CACHE_MAX:
-            _CSV_CACHE.clear()
-        _CSV_CACHE[key] = (ordered, errors)
+        # 1つのファイルにつき1つだけ覚える。**際限なく溜めない。**
+        _cache_put(path, stat, (ordered, errors))
         return ordered, errors
 
     def get_candles(self, pair: str, timeframe: str, limit: int = 300) -> CandleSeries:
@@ -433,8 +445,7 @@ class CSVMarketDataProvider(MarketDataProvider):
             stat = path.stat()
         except OSError as exc:
             raise MarketDataError(f"CSV を読めません: {path.name}（{exc}）")
-        key = (str(path), stat.st_mtime_ns, stat.st_size)
-        cached = _CSV_CACHE.get(key)
+        cached = _cache_get(path, stat)
         if cached is not None:
             return cached
 
@@ -458,10 +469,8 @@ class CSVMarketDataProvider(MarketDataProvider):
             dedup[c.timestamp] = c
         ordered = [dedup[k] for k in sorted(dedup)]
 
-        # 覚えておくのは少数のファイルだけ。**際限なく溜めない。**
-        if len(_CSV_CACHE) > _CSV_CACHE_MAX:
-            _CSV_CACHE.clear()
-        _CSV_CACHE[key] = (ordered, errors)
+        # 1つのファイルにつき1つだけ覚える。**際限なく溜めない。**
+        _cache_put(path, stat, (ordered, errors))
         return ordered, errors
 
     def get_candles(self, pair: str, timeframe: str, limit: int = 300) -> CandleSeries:

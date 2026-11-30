@@ -53,6 +53,31 @@ def test_a_stopped_refresh_and_a_failed_step_are_flagged(tmp_path):
     assert st["refresh"] == "warn" and st["morning"] == "warn"
 
 
+def test_skipped_refresh_runs_are_not_counted(tmp_path):
+    """「見送り」の行は回として数えない。続けば最後に終わった回が古くなり、⚠になる。"""
+    root = _root(tmp_path, refresh="2026-10-19 09:05")
+    with (root / "logs" / "refresh.log").open("a", encoding="utf-8") as f:
+        f.write("2026-10-19 09:35 相場=見送り（前の回が実行中） 2秒\n")
+    st = _states(H.check(datetime(2026, 10, 19, 9, 40, tzinfo=J), root))
+    assert st["refresh"] == "warn"
+    root2 = _root(tmp_path / "b", refresh="2026-10-19 09:30")
+    with (root2 / "logs" / "refresh.log").open("a", encoding="utf-8") as f:
+        f.write("2026-10-19 09:35 相場=見送り（前の回が実行中） 2秒\n")
+    assert _states(H.check(datetime(2026, 10, 19, 9, 40, tzinfo=J), root2))["refresh"] == "ok"
+
+
+def test_a_retried_morning_step_counts_only_the_final_result(tmp_path):
+    root = _root(tmp_path)
+    with (root / "logs" / "morning.log").open("a", encoding="utf-8") as f:
+        f.write("08:43 直近の足の継ぎ足し 1回目は失敗（コード 1、99秒）。60秒おいてやり直します\n"
+                "      ! × USDJPY_M5.csv: 書き込めません（PermissionError）\n"
+                "08:45 直近の足の継ぎ足し 終了コード=0 40秒\n")
+    assert _states(H.check(datetime(2026, 10, 19, 9, 30, tzinfo=J), root))["morning"] == "ok"
+    with (root / "logs" / "morning.log").open("a", encoding="utf-8") as f:
+        f.write("08:47 相関の材料 終了コード=1 10秒\n")
+    assert _states(H.check(datetime(2026, 10, 19, 9, 30, tzinfo=J), root))["morning"] == "warn"
+
+
 def test_session_window():
     assert H.in_session(datetime(2026, 10, 19, 9, 15, tzinfo=J))          # 月 9:15
     assert H.in_session(datetime(2026, 10, 17, 0, 50, tzinfo=J))          # 土 0:50（金曜の続き）

@@ -28,11 +28,30 @@ $env:FX_CSV_DATA_DIR = "./data/real"
 
 Set-Location $root
 $start = Get-Date
+# **1回ずつしか動かさない**（2026-11-12）。PC が重いと1回が5分を超え（11/11 は 859秒、11/12 10:00 の回は
+# ページ作りだけで8分）、タスクの時間切れで止まるのは起動役だけなので、次の回が重なって動いていた。
+# 名前つきの Mutex は、持っているプロセスが終われば（落ちても）自動で外れる。朝の処理も同じ名前で待つ
+$mutex = New-Object System.Threading.Mutex($false, "Global\fx-ai-system-refresh")
+try { $got = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+if (-not $got) {
+    $line = "{0:yyyy-MM-dd HH:mm} 相場=見送り（前の回が実行中） 0秒" -f $start
+    Add-Content -Path $log -Value $line -Encoding utf8
+    exit 0
+}
 # 円建ての3本 ＋ 今日選んだ非円建ての3本 ＋ その円換算（scripts/dashboard_pairs.py）。読めなければ円建ての3本
 $list = (& $py scripts/dashboard_pairs.py 2>$null | Select-Object -Last 1)
 if (-not $list -or $LASTEXITCODE -ne 0) { $list = "USDJPY,GBPJPY,EURJPY" }
 $pairs = & $py scripts/fetch_yahoo.py --pairs $list --out data/real --pause 0.6 --recent 2>&1
 $pairsCode = $LASTEXITCODE
+# **前の回がまだ動いていれば、この回は見送る**（2026-11-12）。Yahoo が遅いと1回が10分を超え、
+# 次の回と重なって同じファイルを書き合っていた（fetch_yahoo.py の FetchLock）。見送りは失敗ではないが、
+# 健康診断は見送りの行を数えないので、続けば「最後の回が N 分前」で知らせる
+if ($pairsCode -eq 3) {
+    $line = "{0:yyyy-MM-dd HH:mm} 相場=見送り（前の回が実行中） {1}秒" -f $start, [int]((Get-Date) - $start).TotalSeconds
+    Add-Content -Path $log -Value $line -Encoding utf8
+    $mutex.ReleaseMutex()
+    exit 0
+}
 $driversCode = "-"
 if ($start.Minute -lt 5) {
     $drivers = & $py scripts/fetch_drivers.py 2>&1
@@ -47,7 +66,7 @@ if ($start.Minute % 15 -lt 5) {
     # （選ぶのはページ作りなので、それ以外の回に取り込んでも使わない。Yahoo の制限を避ける）
     $extra = (& $py scripts/dashboard_pairs.py --extra 2>$null | Select-Object -Last 1)
     if ($extra) {
-        $extraOut = & $py scripts/fetch_yahoo.py --pairs $extra --out data/real --pause 0.6 --recent 2>&1
+        $extraOut = & $py scripts/fetch_yahoo.py --pairs $extra --out data/real --pause 0.6 --recent --wait 60 2>&1
         $extraCode = $LASTEXITCODE
     }
     $page = & $py scripts/publish_board_page.py 2>&1
@@ -57,9 +76,37 @@ $secs = [int]((Get-Date) - $start).TotalSeconds
 
 $line = "{0:yyyy-MM-dd HH:mm} 相場={1} 相関={2} ページ={3} {4}秒" -f $start, $pairsCode, $driversCode, $pageCode, $secs
 if ($extraCode -ne "-") { $line += " 候補=$extraCode" }
-if ($pairsCode -ne 0) { $line += " | " + (($pairs | Select-Object -Last 3) -join " / ") }
+if ($pairsCode -ne 0) {
+    # 書き込めなかったファイルの行（「×」）があれば、それを優先して残す
+    $why = @($pairs | Where-Object { "$_" -match '^\s*×|書き込めなかった' } | Select-Object -Last 3)
+    if (-not $why) { $why = @($pairs | Select-Object -Last 3) }
+    $line += " | " + ($why -join " / ")
+}
 $sessionText = ($session | Where-Object { $_ -match '残しました|待ちます|作れません' }) -join " / "
 if ($sessionCode -ne 0) { $line += " | 時間帯のボード: 終了コード=$sessionCode " + (($session | Select-Object -Last 2) -join " / ") }
 elseif ($sessionText) { $line += " | 時間帯のボード: " + $sessionText }
 if ($pageCode -ne "-" -and $pageCode -ne 0) { $line += " | ページ: " + (($page | Select-Object -Last 2) -join " / ") }
+# **API が固まっていたら立ち上げ直す**（2026-11-13）。11/13 朝、API が CPU 0・応答なしのまま固まり、
+# 画面が「API に繋がりません」になった。PC が重い時の一時的な遅さで立ち上げ直さないよう、
+# 45秒待っても答えない回が**2回続いたら**立ち上げ直す（1回目は印のファイルを置くだけ）
+$apiMark = Join-Path $root "logs\api_unresponsive.mark"
+$apiOk = $false
+try { $apiOk = ((Invoke-WebRequest "http://127.0.0.1:8000/health" -UseBasicParsing -TimeoutSec 45).StatusCode -eq 200) } catch { }
+if ($apiOk) {
+    Remove-Item $apiMark -ErrorAction SilentlyContinue
+} elseif (-not (Test-Path $apiMark)) {
+    Set-Content -Path $apiMark -Value ("{0:yyyy-MM-dd HH:mm}" -f (Get-Date)) -Encoding utf8
+    $line += " | API: 応答なし（次の回も答えなければ立ち上げ直します）"
+} else {
+    Remove-Item $apiMark -ErrorAction SilentlyContinue
+    foreach ($c in @(Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue)) {
+        try { Stop-Process -Id $c.OwningProcess -Force -ErrorAction Stop } catch { }
+    }
+    Start-Sleep -Seconds 2
+    $env:FX_ENV = "development"
+    Start-Process -FilePath $py -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000", "--log-level", "warning" `
+        -WorkingDirectory (Join-Path $root "backend") -WindowStyle Hidden
+    $line += " | API: 2回続けて応答なし → 立ち上げ直しました"
+}
 Add-Content -Path $log -Value $line -Encoding utf8
+$mutex.ReleaseMutex()

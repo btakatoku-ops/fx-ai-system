@@ -275,4 +275,113 @@ def test_recent_mode_appends_without_losing_history(tmp_path):
     assert merged[0]["close"] == 1.0                 # 古い足は残る
     assert merged[9]["close"] == 2.0                 # 同じ時刻は新しく取った値
     assert merged[-1]["timestamp"] == t0 + timedelta(minutes=50)
-    assert not (tmp_path / "X_M5.csv.tmp").exists()  # 一時ファイルを残さない
+    assert not list(tmp_path.glob("*.tmp"))          # 一時ファイルを残さない
+
+
+# ------------------------------------------------ 書き込みの失敗と重なり（2026-11-12）
+
+
+def _rows(n=5):
+    return bars(datetime(2026, 11, 12, 0, 0, tzinfo=UTC), 5, n)
+
+
+def test_a_locked_target_is_retried_then_leaves_the_old_file(tmp_path, monkeypatch):
+    """差し替えが拒まれ続けたら、**元のファイルを残して**例外。一時ファイルは消す。"""
+    fy = fetch_yahoo
+    path = tmp_path / "X_M5.csv"
+    fy.write_csv(path, _rows(3))
+    before = path.read_text(encoding="utf-8")
+    calls = []
+
+    def deny(self, target):
+        calls.append(1)
+        raise PermissionError(5, "アクセスが拒否されました")
+
+    monkeypatch.setattr(Path, "replace", deny)
+    monkeypatch.setattr(fy.time, "sleep", lambda s: None)
+    with pytest.raises(PermissionError):
+        fy.write_csv(path, _rows(5), wait=0.05)
+    monkeypatch.undo()
+    assert len(calls) >= 2                               # 1回で諦めない
+    assert path.read_text(encoding="utf-8") == before    # 元のまま
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_a_short_lock_is_waited_out(tmp_path, monkeypatch):
+    fy = fetch_yahoo
+    path = tmp_path / "X_M5.csv"
+    real = Path.replace
+    calls = []
+
+    def flaky(self, target):
+        calls.append(1)
+        if len(calls) < 4:
+            raise PermissionError(5, "アクセスが拒否されました")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", flaky)
+    monkeypatch.setattr(fy.time, "sleep", lambda s: None)
+    fy.write_csv(path, _rows(5))
+    monkeypatch.undo()
+    assert len(fy.read_csv(path)) == 5
+
+
+def test_the_temp_name_is_per_process(tmp_path, monkeypatch):
+    """同じ一時ファイル名だと、重なった別の回に先に差し替えられて止まった（11/11）。"""
+    import os
+    fy = fetch_yahoo
+    seen = []
+    real = Path.replace
+
+    def spy(self, target):
+        seen.append(self.name)
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", spy)
+    fy.write_csv(tmp_path / "X_M5.csv", _rows(2))
+    assert seen == [f"X_M5.csv.{os.getpid()}.tmp"]
+
+
+def test_one_failed_file_does_not_stop_the_other_pairs(tmp_path, monkeypatch, capsys):
+    """1つ書けなくても残りの銘柄は書く。**失敗は終了コード 1 で知らせる**（隠さない）。"""
+    fy = fetch_yahoo
+    written = []
+
+    def fake_pair(pair, out_dir, pause, recent=False, failed=None):
+        if pair == "USDJPY":
+            failed.append("USDJPY_M5.csv")
+            return {"M15": 1, "H1": 1, "H4": 1}
+        written.append(pair)
+        return {"M5": 1, "M15": 1, "H1": 1, "H4": 1}
+
+    monkeypatch.setattr(fy, "fetch_pair", fake_pair)
+    code = fy.main(["--pairs", "USDJPY,GBPJPY,EURJPY", "--out", str(tmp_path)])
+    assert code == 1 and written == ["GBPJPY", "EURJPY"]
+    assert "USDJPY_M5.csv" in capsys.readouterr().out
+
+
+def test_a_second_fetch_is_skipped_while_one_is_running(tmp_path, monkeypatch):
+    fy = fetch_yahoo
+    held = fy.FetchLock(tmp_path)
+    assert held.acquire(0)
+    try:
+        other = fy.FetchLock(tmp_path)
+        assert other.acquire(0) is False
+        monkeypatch.setattr(fy, "fetch_pair", lambda *a, **k: {})
+        assert fy.main(["--pairs", "USDJPY", "--out", str(tmp_path)]) == fy.SKIPPED
+    finally:
+        held.release()
+    again = fy.FetchLock(tmp_path)
+    assert again.acquire(0)                              # 外れたら取れる
+    again.release()
+
+
+def test_stale_temp_files_are_cleaned(tmp_path):
+    import os
+    import time as _t
+    old = tmp_path / "A_M5.csv.tmp"
+    new = tmp_path / "B_M5.csv.123.tmp"
+    old.write_text("x"); new.write_text("x")
+    os.utime(old, (_t.time() - 7200, _t.time() - 7200))
+    assert fetch_yahoo.clean_stale_tmp(tmp_path) == 1
+    assert not old.exists() and new.exists()

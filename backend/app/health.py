@@ -9,7 +9,7 @@
 |---|---|---|
 | ブリーフ | 平日 8:34・8:50 | data/briefs/latest.json の日付が今日か（平日 8:55 以降） |
 | 朝の処理 | 平日 8:40 | logs/morning.log に今日の回があり、終了コードがすべて0か |
-| 取引時間中の取り込み | 平日 9:05〜翌1:05、5分ごと | logs/refresh.log の最後の行が12分以内で、相場・ページが0か |
+| 取引時間中の取り込み | 平日 9:05〜翌1:05、5分ごと | logs/refresh.log の最後の行が12分以内で、相場・ページが0か（「見送り」の行は数えない） |
 | 週のまとめ | 土曜 8:00 | logs/weekly.log の最後の回が8日以内で、終了コードがすべて0か |
 | ドル指数 | 取引時間中は毎時 | data/drivers/DXY_H1.csv の最後の足が3時間以内か |
 
@@ -88,7 +88,10 @@ def morning(now: datetime, root: Path) -> Dict:
 
 
 def refresh(now: datetime, root: Path) -> Dict:
-    lines = [l for l in _read(root / "logs" / "refresh.log") if re.match(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", l)]
+    # 「見送り」（前の回がまだ動いていた）の行は回として数えない。見送りが続けば、最後に
+    # 終わった回が古くなるので「最後の回が N 分前」で知らせる（2026-11-12）
+    lines = [l for l in _read(root / "logs" / "refresh.log")
+             if re.match(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", l) and "相場=見送り" not in l]
     if not lines:
         return {"key": "refresh", "label": "取引時間中の取り込み", "state": WARN, "detail": "記録がありません"}
     last = lines[-1]
