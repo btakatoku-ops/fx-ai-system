@@ -3,524 +3,644 @@
  "feeds": [
   "this_week"
  ],
- "fetched_at": "2026-10-19T23:42:47.514061+00:00",
- "count": 86,
+ "fetched_at": "2026-11-29T23:48:50.384930+00:00",
+ "count": 106,
  "events": [
   {
-   "title": "IMF Meetings",
+   "title": "OPEC-JMMC Meetings",
    "currency": "ALL",
-   "impact": "Low",
-   "at": "2026-10-18T14:15:00+00:00"
+   "impact": "Medium",
+   "at": "2026-11-29T10:15:00+00:00"
   },
   {
-   "title": "BusinessNZ Services Index",
-   "currency": "NZD",
-   "impact": "Low",
-   "at": "2026-10-18T21:30:00+00:00"
+   "title": "OPEC Meetings",
+   "currency": "ALL",
+   "impact": "Medium",
+   "at": "2026-11-29T11:15:00+00:00"
   },
   {
-   "title": "Trade Balance",
-   "currency": "NZD",
+   "title": "Prelim Industrial Production m/m",
+   "currency": "JPY",
    "impact": "Low",
-   "at": "2026-10-18T21:45:00+00:00"
-  },
-  {
-   "title": "Rightmove HPI m/m",
-   "currency": "GBP",
-   "impact": "Low",
-   "at": "2026-10-18T23:01:00+00:00"
-  },
-  {
-   "title": "RBA Assist Gov Kent Speaks",
-   "currency": "AUD",
-   "impact": "Low",
-   "at": "2026-10-18T23:05:00+00:00"
-  },
-  {
-   "title": "New Home Prices m/m",
-   "currency": "CNY",
-   "impact": "Low",
-   "at": "2026-10-19T01:30:00+00:00"
-  },
-  {
-   "title": "Fixed Asset Investment ytd/y",
-   "currency": "CNY",
-   "impact": "Low",
-   "at": "2026-10-19T02:00:00+00:00"
-  },
-  {
-   "title": "GDP q/y",
-   "currency": "CNY",
-   "impact": "Low",
-   "at": "2026-10-19T02:00:00+00:00"
-  },
-  {
-   "title": "Industrial Production y/y",
-   "currency": "CNY",
-   "impact": "Low",
-   "at": "2026-10-19T02:00:00+00:00"
-  },
-  {
-   "title": "NBS Press Conference",
-   "currency": "CNY",
-   "impact": "Low",
-   "at": "2026-10-19T02:00:00+00:00"
+   "at": "2026-11-29T23:50:00+00:00"
   },
   {
    "title": "Retail Sales y/y",
-   "currency": "CNY",
-   "impact": "Low",
-   "at": "2026-10-19T02:00:00+00:00"
-  },
-  {
-   "title": "Unemployment Rate",
-   "currency": "CNY",
-   "impact": "Low",
-   "at": "2026-10-19T02:00:00+00:00"
-  },
-  {
-   "title": "Tertiary Industry Activity m/m",
    "currency": "JPY",
    "impact": "Low",
-   "at": "2026-10-19T04:30:00+00:00"
+   "at": "2026-11-29T23:50:00+00:00"
   },
   {
-   "title": "CPI m/m",
-   "currency": "CAD",
-   "impact": "High",
-   "at": "2026-10-19T12:30:00+00:00"
-  },
-  {
-   "title": "Median CPI y/y",
-   "currency": "CAD",
-   "impact": "High",
-   "at": "2026-10-19T12:30:00+00:00"
-  },
-  {
-   "title": "Trimmed CPI y/y",
-   "currency": "CAD",
-   "impact": "High",
-   "at": "2026-10-19T12:30:00+00:00"
-  },
-  {
-   "title": "Common CPI y/y",
-   "currency": "CAD",
-   "impact": "Medium",
-   "at": "2026-10-19T12:30:00+00:00"
-  },
-  {
-   "title": "Core CPI m/m",
-   "currency": "CAD",
+   "title": "MI Inflation Gauge m/m",
+   "currency": "AUD",
    "impact": "Low",
-   "at": "2026-10-19T12:30:00+00:00"
+   "at": "2026-11-30T00:00:00+00:00"
   },
   {
-   "title": "NAHB Housing Market Index",
-   "currency": "USD",
+   "title": "ANZ Business Confidence",
+   "currency": "NZD",
    "impact": "Low",
-   "at": "2026-10-19T14:00:00+00:00"
+   "at": "2026-11-30T00:00:00+00:00"
   },
   {
-   "title": "BOC Business Outlook Survey",
-   "currency": "CAD",
+   "title": "Company Operating Profits q/q",
+   "currency": "AUD",
    "impact": "Low",
-   "at": "2026-10-19T15:30:00+00:00"
+   "at": "2026-11-30T00:30:00+00:00"
   },
   {
-   "title": "1-y Loan Prime Rate",
+   "title": "Household Spending m/m",
+   "currency": "AUD",
+   "impact": "Low",
+   "at": "2026-11-30T00:30:00+00:00"
+  },
+  {
+   "title": "Private Sector Credit m/m",
+   "currency": "AUD",
+   "impact": "Low",
+   "at": "2026-11-30T00:30:00+00:00"
+  },
+  {
+   "title": "BOJ Gov Ueda Speaks",
+   "currency": "JPY",
+   "impact": "High",
+   "at": "2026-11-30T01:05:00+00:00"
+  },
+  {
+   "title": "Manufacturing PMI",
    "currency": "CNY",
    "impact": "Low",
-   "at": "2026-10-20T01:00:00+00:00"
+   "at": "2026-11-30T01:30:00+00:00"
   },
   {
-   "title": "5-y Loan Prime Rate",
+   "title": "Non-Manufacturing PMI",
    "currency": "CNY",
    "impact": "Low",
-   "at": "2026-10-20T01:00:00+00:00"
+   "at": "2026-11-30T01:30:00+00:00"
   },
   {
-   "title": "German PPI m/m",
+   "title": "Housing Starts y/y",
+   "currency": "JPY",
+   "impact": "Low",
+   "at": "2026-11-30T05:00:00+00:00"
+  },
+  {
+   "title": "German Import Prices m/m",
    "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-20T06:00:00+00:00"
+   "at": "2026-11-30T07:00:00+00:00"
   },
   {
-   "title": "Average Earnings Index 3m/y",
-   "currency": "GBP",
+   "title": "German Retail Sales m/m",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-11-30T07:00:00+00:00"
+  },
+  {
+   "title": "German Prelim CPI m/m",
+   "currency": "EUR",
    "impact": "Medium",
-   "at": "2026-10-20T06:00:00+00:00"
+   "at": "2026-11-30T07:29:00+00:00"
   },
   {
-   "title": "Claimant Count Change",
+   "title": "GDP q/q",
+   "currency": "CHF",
+   "impact": "Low",
+   "at": "2026-11-30T08:00:00+00:00"
+  },
+  {
+   "title": "KOF Economic Barometer",
+   "currency": "CHF",
+   "impact": "Low",
+   "at": "2026-11-30T08:00:00+00:00"
+  },
+  {
+   "title": "M4 Money Supply m/m",
    "currency": "GBP",
    "impact": "Low",
-   "at": "2026-10-20T06:00:00+00:00"
+   "at": "2026-11-30T09:30:00+00:00"
+  },
+  {
+   "title": "Mortgage Approvals",
+   "currency": "GBP",
+   "impact": "Low",
+   "at": "2026-11-30T09:30:00+00:00"
+  },
+  {
+   "title": "Net Lending to Individuals m/m",
+   "currency": "GBP",
+   "impact": "Low",
+   "at": "2026-11-30T09:30:00+00:00"
+  },
+  {
+   "title": "Italian Prelim CPI m/m",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-11-30T10:00:00+00:00"
+  },
+  {
+   "title": "GDP m/m",
+   "currency": "CAD",
+   "impact": "High",
+   "at": "2026-11-30T13:30:00+00:00"
+  },
+  {
+   "title": "ECB President Lagarde Speaks",
+   "currency": "EUR",
+   "impact": "Medium",
+   "at": "2026-11-30T14:30:00+00:00"
+  },
+  {
+   "title": "Chicago PMI",
+   "currency": "USD",
+   "impact": "Low",
+   "at": "2026-11-30T14:45:00+00:00"
+  },
+  {
+   "title": "ECB President Lagarde Speaks",
+   "currency": "EUR",
+   "impact": "Medium",
+   "at": "2026-11-30T16:30:00+00:00"
   },
   {
    "title": "Unemployment Rate",
+   "currency": "JPY",
+   "impact": "Low",
+   "at": "2026-11-30T23:30:00+00:00"
+  },
+  {
+   "title": "Capital Spending q/y",
+   "currency": "JPY",
+   "impact": "Low",
+   "at": "2026-11-30T23:50:00+00:00"
+  },
+  {
+   "title": "BRC Shop Price Index y/y",
    "currency": "GBP",
    "impact": "Low",
-   "at": "2026-10-20T06:00:00+00:00"
+   "at": "2026-12-01T00:01:00+00:00"
+  },
+  {
+   "title": "Building Approvals m/m",
+   "currency": "AUD",
+   "impact": "Low",
+   "at": "2026-12-01T00:30:00+00:00"
   },
   {
    "title": "Current Account",
-   "currency": "EUR",
+   "currency": "AUD",
    "impact": "Low",
-   "at": "2026-10-20T08:00:00+00:00"
+   "at": "2026-12-01T00:30:00+00:00"
   },
   {
-   "title": "German ZEW Economic Sentiment",
-   "currency": "EUR",
+   "title": "Final Manufacturing PMI",
+   "currency": "JPY",
    "impact": "Low",
-   "at": "2026-10-20T09:00:00+00:00"
+   "at": "2026-12-01T00:30:00+00:00"
   },
   {
-   "title": "ZEW Economic Sentiment",
-   "currency": "EUR",
-   "impact": "Low",
-   "at": "2026-10-20T09:00:00+00:00"
-  },
-  {
-   "title": "Foreign Direct Investment ytd/y",
+   "title": "RatingDog Manufacturing PMI",
    "currency": "CNY",
    "impact": "Low",
-   "at": "2026-10-20T09:10:00+00:00"
+   "at": "2026-12-01T01:45:00+00:00"
   },
   {
-   "title": "10-y Bond Auction",
+   "title": "Commodity Prices y/y",
+   "currency": "AUD",
+   "impact": "Low",
+   "at": "2026-12-01T05:30:00+00:00"
+  },
+  {
+   "title": "Nationwide HPI m/m",
    "currency": "GBP",
    "impact": "Low",
-   "at": "2026-10-20T09:33:00+00:00"
+   "at": "2026-12-01T07:00:00+00:00"
   },
   {
-   "title": "ADP Weekly Employment Change",
-   "currency": "USD",
+   "title": "Retail Sales y/y",
+   "currency": "CHF",
    "impact": "Low",
-   "at": "2026-10-20T12:15:00+00:00"
+   "at": "2026-12-01T07:30:00+00:00"
   },
   {
-   "title": "Building Permits",
-   "currency": "USD",
-   "impact": "Low",
-   "at": "2026-10-20T12:30:00+00:00"
+   "title": "RBA Gov Bullock Speaks",
+   "currency": "AUD",
+   "impact": "High",
+   "at": "2026-12-01T08:15:00+00:00"
   },
   {
-   "title": "Housing Starts",
-   "currency": "USD",
+   "title": "Spanish Manufacturing PMI",
+   "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-20T12:30:00+00:00"
+   "at": "2026-12-01T08:15:00+00:00"
   },
   {
-   "title": "Pending Home Sales m/m",
+   "title": "Manufacturing PMI",
+   "currency": "CHF",
+   "impact": "Low",
+   "at": "2026-12-01T08:30:00+00:00"
+  },
+  {
+   "title": "Italian Manufacturing PMI",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-01T08:45:00+00:00"
+  },
+  {
+   "title": "French Final Manufacturing PMI",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-01T08:50:00+00:00"
+  },
+  {
+   "title": "German Final Manufacturing PMI",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-01T08:55:00+00:00"
+  },
+  {
+   "title": "MPC Member Pill Speaks",
+   "currency": "GBP",
+   "impact": "Low",
+   "at": "2026-12-01T08:55:00+00:00"
+  },
+  {
+   "title": "Final Manufacturing PMI",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+   "title": "Final Manufacturing PMI",
+   "currency": "GBP",
+   "impact": "Low",
+   "at": "2026-12-01T09:30:00+00:00"
+  },
+  {
+   "title": "Core CPI Flash Estimate y/y",
+   "currency": "EUR",
+   "impact": "Medium",
+   "at": "2026-12-01T10:00:00+00:00"
+  },
+  {
+   "title": "CPI Flash Estimate y/y",
+   "currency": "EUR",
+   "impact": "Medium",
+   "at": "2026-12-01T10:00:00+00:00"
+  },
+  {
+   "title": "MPC Member Breeden Speaks",
+   "currency": "GBP",
+   "impact": "Low",
+   "at": "2026-12-01T12:50:00+00:00"
+  },
+  {
+   "title": "Manufacturing PMI",
+   "currency": "CAD",
+   "impact": "Low",
+   "at": "2026-12-01T14:30:00+00:00"
+  },
+  {
+   "title": "Final Manufacturing PMI",
    "currency": "USD",
    "impact": "Low",
-   "at": "2026-10-20T14:00:00+00:00"
+   "at": "2026-12-01T14:45:00+00:00"
+  },
+  {
+   "title": "ISM Manufacturing PMI",
+   "currency": "USD",
+   "impact": "Medium",
+   "at": "2026-12-01T15:00:00+00:00"
+  },
+  {
+   "title": "JOLTS Job Openings",
+   "currency": "USD",
+   "impact": "Medium",
+   "at": "2026-12-01T15:00:00+00:00"
+  },
+  {
+   "title": "Construction Spending m/m",
+   "currency": "USD",
+   "impact": "Low",
+   "at": "2026-12-01T15:00:00+00:00"
+  },
+  {
+   "title": "FOMC Member Bowman Speaks",
+   "currency": "USD",
+   "impact": "Low",
+   "at": "2026-12-01T15:00:00+00:00"
+  },
+  {
+   "title": "ISM Manufacturing Prices",
+   "currency": "USD",
+   "impact": "Low",
+   "at": "2026-12-01T15:00:00+00:00"
+  },
+  {
+   "title": "RCM/TIPP Economic Optimism",
+   "currency": "USD",
+   "impact": "Low",
+   "at": "2026-12-01T15:10:00+00:00"
+  },
+  {
+   "title": "Omdia Total Vehicle Sales",
+   "currency": "USD",
+   "impact": "Low",
+   "at": "2026-12-01T15:15:00+00:00"
   },
   {
    "title": "GDT Price Index",
    "currency": "NZD",
    "impact": "Low",
-   "at": "2026-10-20T14:50:00+00:00"
-  },
-  {
-   "title": "MPC Member Greene Speaks",
-   "currency": "GBP",
-   "impact": "Low",
-   "at": "2026-10-20T17:00:00+00:00"
+   "at": "2026-12-01T15:50:00+00:00"
   },
   {
    "title": "API Weekly Statistical Bulletin",
    "currency": "USD",
    "impact": "Low",
-   "at": "2026-10-20T20:30:00+00:00"
+   "at": "2026-12-01T21:30:00+00:00"
   },
   {
-   "title": "RBA Deputy Gov Hauser Speaks",
-   "currency": "AUD",
-   "impact": "Low",
-   "at": "2026-10-20T22:30:00+00:00"
-  },
-  {
-   "title": "Trade Balance",
-   "currency": "JPY",
-   "impact": "Low",
-   "at": "2026-10-20T23:50:00+00:00"
-  },
-  {
-   "title": "Credit Card Spending y/y",
+   "title": "Building Consents m/m",
    "currency": "NZD",
    "impact": "Low",
-   "at": "2026-10-21T02:00:00+00:00"
+   "at": "2026-12-01T21:45:00+00:00"
   },
   {
-   "title": "CPI y/y",
-   "currency": "GBP",
+   "title": "Overseas Trade Index q/q",
+   "currency": "NZD",
+   "impact": "Low",
+   "at": "2026-12-01T21:45:00+00:00"
+  },
+  {
+   "title": "Monetary Base y/y",
+   "currency": "JPY",
+   "impact": "Low",
+   "at": "2026-12-01T23:50:00+00:00"
+  },
+  {
+   "title": "GDP q/q",
+   "currency": "AUD",
    "impact": "High",
-   "at": "2026-10-21T06:00:00+00:00"
+   "at": "2026-12-02T00:30:00+00:00"
   },
   {
-   "title": "Core CPI y/y",
-   "currency": "GBP",
+   "title": "Consumer Confidence",
+   "currency": "JPY",
    "impact": "Low",
-   "at": "2026-10-21T06:00:00+00:00"
+   "at": "2026-12-02T05:00:00+00:00"
   },
   {
-   "title": "PPI Input m/m",
-   "currency": "GBP",
-   "impact": "Low",
-   "at": "2026-10-21T06:00:00+00:00"
+   "title": "CPI m/m",
+   "currency": "CHF",
+   "impact": "High",
+   "at": "2026-12-02T07:30:00+00:00"
   },
   {
-   "title": "PPI Output m/m",
-   "currency": "GBP",
-   "impact": "Low",
-   "at": "2026-10-21T06:00:00+00:00"
-  },
-  {
-   "title": "Public Sector Net Borrowing",
-   "currency": "GBP",
-   "impact": "Low",
-   "at": "2026-10-21T06:00:00+00:00"
-  },
-  {
-   "title": "RPI y/y",
-   "currency": "GBP",
-   "impact": "Low",
-   "at": "2026-10-21T06:00:00+00:00"
-  },
-  {
-   "title": "German Buba President Nagel Speaks",
+   "title": "French Gov Budget Balance",
    "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-21T07:15:00+00:00"
+   "at": "2026-12-02T07:45:00+00:00"
   },
   {
-   "title": "HPI y/y",
-   "currency": "GBP",
-   "impact": "Low",
-   "at": "2026-10-21T08:30:00+00:00"
-  },
-  {
-   "title": "German Buba Monthly Report",
+   "title": "Spanish Unemployment Change",
    "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-21T10:00:00+00:00"
+   "at": "2026-12-02T08:00:00+00:00"
   },
   {
-   "title": "BOE Gov Bailey Speaks",
-   "currency": "GBP",
+   "title": "ECB President Lagarde Speaks",
+   "currency": "EUR",
    "impact": "Medium",
-   "at": "2026-10-21T13:00:00+00:00"
+   "at": "2026-12-02T08:40:00+00:00"
+  },
+  {
+   "title": "Italian Monthly Unemployment Rate",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-02T09:00:00+00:00"
+  },
+  {
+   "title": "Unemployment Rate",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-02T10:00:00+00:00"
+  },
+  {
+   "title": "MPC Member Mann Speaks",
+   "currency": "GBP",
+   "impact": "Low",
+   "at": "2026-12-02T10:05:00+00:00"
+  },
+  {
+   "title": "ADP Non-Farm Employment Change",
+   "currency": "USD",
+   "impact": "Low",
+   "at": "2026-12-02T13:15:00+00:00"
   },
   {
    "title": "Crude Oil Inventories",
    "currency": "USD",
    "impact": "Low",
-   "at": "2026-10-21T14:30:00+00:00"
+   "at": "2026-12-02T15:30:00+00:00"
   },
   {
-   "title": "CPI q/q",
+   "title": "ANZ Commodity Prices m/m",
    "currency": "NZD",
-   "impact": "High",
-   "at": "2026-10-21T21:45:00+00:00"
-  },
-  {
-   "title": "Summary of Monetary Policy Discussions",
-   "currency": "CHF",
    "impact": "Low",
-   "at": "2026-10-22T07:30:00+00:00"
+   "at": "2026-12-03T00:00:00+00:00"
   },
   {
-   "title": "CBI Industrial Order Expectations",
+   "title": "Goods Trade Balance",
+   "currency": "AUD",
+   "impact": "Low",
+   "at": "2026-12-03T00:30:00+00:00"
+  },
+  {
+   "title": "RatingDog Services PMI",
+   "currency": "CNY",
+   "impact": "Low",
+   "at": "2026-12-03T01:45:00+00:00"
+  },
+  {
+   "title": "10-y Bond Auction",
+   "currency": "JPY",
+   "impact": "Low",
+   "at": "2026-12-03T03:35:00+00:00"
+  },
+  {
+   "title": "Spanish Services PMI",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-03T08:15:00+00:00"
+  },
+  {
+   "title": "Italian Services PMI",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-03T08:45:00+00:00"
+  },
+  {
+   "title": "French Final Services PMI",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-03T08:50:00+00:00"
+  },
+  {
+   "title": "German Final Services PMI",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-03T08:55:00+00:00"
+  },
+  {
+   "title": "ECB President Lagarde Speaks",
+   "currency": "EUR",
+   "impact": "Medium",
+   "at": "2026-12-03T09:00:00+00:00"
+  },
+  {
+   "title": "Final Services PMI",
+   "currency": "EUR",
+   "impact": "Low",
+   "at": "2026-12-03T09:00:00+00:00"
+  },
+  {
+   "title": "Final Services PMI",
    "currency": "GBP",
    "impact": "Low",
-   "at": "2026-10-22T10:00:00+00:00"
+   "at": "2026-12-03T09:30:00+00:00"
   },
   {
-   "title": "IPPI m/m",
-   "currency": "CAD",
+   "title": "PPI m/m",
+   "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-22T12:30:00+00:00"
+   "at": "2026-12-03T10:00:00+00:00"
   },
   {
-   "title": "NHPI m/m",
-   "currency": "CAD",
+   "title": "French 10-y Bond Auction",
+   "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-22T12:30:00+00:00"
+   "at": "2026-12-03T10:18:00+00:00"
   },
   {
-   "title": "RMPI m/m",
+   "title": "Challenger Job Cuts y/y",
+   "currency": "USD",
+   "impact": "Low",
+   "at": "2026-12-03T10:30:00+00:00"
+  },
+  {
+   "title": "Labor Productivity q/q",
    "currency": "CAD",
    "impact": "Low",
-   "at": "2026-10-22T12:30:00+00:00"
+   "at": "2026-12-03T13:30:00+00:00"
   },
   {
    "title": "Unemployment Claims",
    "currency": "USD",
-   "impact": "Medium",
-   "at": "2026-10-22T12:30:00+00:00"
-  },
-  {
-   "title": "Consumer Confidence",
-   "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-22T14:00:00+00:00"
+   "at": "2026-12-03T13:30:00+00:00"
   },
   {
-   "title": "CB Leading Index m/m",
+   "title": "Final Services PMI",
    "currency": "USD",
    "impact": "Low",
-   "at": "2026-10-22T14:00:00+00:00"
+   "at": "2026-12-03T14:45:00+00:00"
+  },
+  {
+   "title": "ISM Services PMI",
+   "currency": "USD",
+   "impact": "Medium",
+   "at": "2026-12-03T15:00:00+00:00"
+  },
+  {
+   "title": "Factory Orders m/m",
+   "currency": "USD",
+   "impact": "Low",
+   "at": "2026-12-03T15:00:00+00:00"
   },
   {
    "title": "Natural Gas Storage",
    "currency": "USD",
    "impact": "Low",
-   "at": "2026-10-22T14:30:00+00:00"
+   "at": "2026-12-03T15:30:00+00:00"
   },
   {
-   "title": "Flash Manufacturing PMI",
-   "currency": "AUD",
+   "title": "French Industrial Production m/m",
+   "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-22T22:00:00+00:00"
+   "at": "2026-12-04T07:45:00+00:00"
   },
   {
-   "title": "Flash Services PMI",
-   "currency": "AUD",
-   "impact": "Low",
-   "at": "2026-10-22T22:00:00+00:00"
-  },
-  {
-   "title": "GfK Consumer Confidence",
+   "title": "Construction PMI",
    "currency": "GBP",
    "impact": "Low",
-   "at": "2026-10-22T23:01:00+00:00"
+   "at": "2026-12-04T09:30:00+00:00"
   },
   {
-   "title": "National Core CPI y/y",
-   "currency": "JPY",
+   "title": "Italian Retail Sales m/m",
+   "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-22T23:30:00+00:00"
-  },
-  {
-   "title": "Flash Manufacturing PMI",
-   "currency": "JPY",
-   "impact": "Low",
-   "at": "2026-10-23T00:30:00+00:00"
+   "at": "2026-12-04T10:00:00+00:00"
   },
   {
    "title": "Retail Sales m/m",
-   "currency": "GBP",
-   "impact": "Medium",
-   "at": "2026-10-23T06:00:00+00:00"
-  },
-  {
-   "title": "French Flash Manufacturing PMI",
-   "currency": "EUR",
-   "impact": "Medium",
-   "at": "2026-10-23T07:15:00+00:00"
-  },
-  {
-   "title": "French Flash Services PMI",
-   "currency": "EUR",
-   "impact": "Medium",
-   "at": "2026-10-23T07:15:00+00:00"
-  },
-  {
-   "title": "German Flash Manufacturing PMI",
-   "currency": "EUR",
-   "impact": "Medium",
-   "at": "2026-10-23T07:30:00+00:00"
-  },
-  {
-   "title": "German Flash Services PMI",
-   "currency": "EUR",
-   "impact": "Medium",
-   "at": "2026-10-23T07:30:00+00:00"
-  },
-  {
-   "title": "Flash Manufacturing PMI",
    "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-23T08:00:00+00:00"
+   "at": "2026-12-04T10:00:00+00:00"
   },
   {
-   "title": "Flash Services PMI",
-   "currency": "EUR",
-   "impact": "Low",
-   "at": "2026-10-23T08:00:00+00:00"
+   "title": "Employment Change",
+   "currency": "CAD",
+   "impact": "High",
+   "at": "2026-12-04T13:30:00+00:00"
   },
   {
-   "title": "Flash Manufacturing PMI",
-   "currency": "GBP",
-   "impact": "Medium",
-   "at": "2026-10-23T08:30:00+00:00"
+   "title": "Unemployment Rate",
+   "currency": "CAD",
+   "impact": "High",
+   "at": "2026-12-04T13:30:00+00:00"
   },
   {
-   "title": "Flash Services PMI",
-   "currency": "GBP",
-   "impact": "Medium",
-   "at": "2026-10-23T08:30:00+00:00"
+   "title": "Average Hourly Earnings m/m",
+   "currency": "USD",
+   "impact": "High",
+   "at": "2026-12-04T13:30:00+00:00"
   },
   {
-   "title": "Core Retail Sales m/m",
+   "title": "Non-Farm Employment Change",
+   "currency": "USD",
+   "impact": "High",
+   "at": "2026-12-04T13:30:00+00:00"
+  },
+  {
+   "title": "Unemployment Rate",
+   "currency": "USD",
+   "impact": "High",
+   "at": "2026-12-04T13:30:00+00:00"
+  },
+  {
+   "title": "Ivey PMI",
    "currency": "CAD",
    "impact": "Low",
-   "at": "2026-10-23T12:30:00+00:00"
+   "at": "2026-12-04T15:00:00+00:00"
   },
   {
-   "title": "Retail Sales m/m",
-   "currency": "CAD",
-   "impact": "Low",
-   "at": "2026-10-23T12:30:00+00:00"
+   "title": "Prelim UoM Consumer Sentiment",
+   "currency": "USD",
+   "impact": "Medium",
+   "at": "2026-12-04T15:00:00+00:00"
   },
   {
-   "title": "Belgian NBB Business Climate",
+   "title": "Prelim UoM Inflation Expectations",
+   "currency": "USD",
+   "impact": "Medium",
+   "at": "2026-12-04T15:00:00+00:00"
+  },
+  {
+   "title": "German Buba President Nagel Speaks",
    "currency": "EUR",
    "impact": "Low",
-   "at": "2026-10-23T13:00:00+00:00"
-  },
-  {
-   "title": "Flash Manufacturing PMI",
-   "currency": "USD",
-   "impact": "Medium",
-   "at": "2026-10-23T13:45:00+00:00"
-  },
-  {
-   "title": "Flash Services PMI",
-   "currency": "USD",
-   "impact": "Medium",
-   "at": "2026-10-23T13:45:00+00:00"
-  },
-  {
-   "title": "Revised UoM Consumer Sentiment",
-   "currency": "USD",
-   "impact": "Medium",
-   "at": "2026-10-23T14:00:00+00:00"
-  },
-  {
-   "title": "Revised UoM Inflation Expectations",
-   "currency": "USD",
-   "impact": "Medium",
-   "at": "2026-10-23T14:00:00+00:00"
-  },
-  {
-   "title": "Daylight Saving Time Shift",
-   "currency": "CHF",
-   "impact": "Holiday",
-   "at": "2026-10-25T01:00:00+00:00"
-  },
-  {
-   "title": "Daylight Saving Time Shift",
-   "currency": "EUR",
-   "impact": "Holiday",
-   "at": "2026-10-25T01:00:00+00:00"
-  },
-  {
-   "title": "Daylight Saving Time Shift",
-   "currency": "GBP",
-   "impact": "Holiday",
-   "at": "2026-10-25T01:00:00+00:00"
+   "at": "2026-12-04T15:30:00+00:00"
   }
  ]
 }
