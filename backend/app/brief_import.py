@@ -263,8 +263,31 @@ def read_store_dir(root: Path) -> List[Dict]:
         b = b.get("data", b) if isinstance(b, dict) else b
         if isinstance(b, dict) and b.get("date"):
             briefs[str(b["date"])] = b
+    # 2026-12 から：定期タスクは claude-artifacts の db_query で読む。結果をファイルに保存する
+    # 機能が無いので、タスクが ``<root>/today.json`` に {"plans": [...], "briefs": [...]} を書く。
+    # 中身は db_query が返したドキュメント（{id, data, ...}）でも、data だけでもよい
+    for p in Path(root).glob("*.json"):
+        try:
+            got = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(got, dict):
+            continue
+        for r in got.get("plans") or []:
+            r = r.get("data", r) if isinstance(r, dict) else r
+            if isinstance(r, dict) and r.get("date"):
+                by_day.setdefault(str(r["date"]), []).append(r)
+        for b in got.get("briefs") or []:
+            b = b.get("data", b) if isinstance(b, dict) else b
+            if isinstance(b, dict) and b.get("date"):
+                briefs[str(b["date"])] = b
     out = []
     for day, rows in by_day.items():
+        # 同じ銘柄が2か所（古い out_dir の保存と today.json）にあれば1つにする
+        seen: Dict[str, Dict] = {}
+        for r in rows:
+            seen[str(r.get("pair"))] = r
+        rows = list(seen.values())
         try:
             out.append(from_store(rows, briefs.get(day)))
         except (BriefFormatError, ValueError):

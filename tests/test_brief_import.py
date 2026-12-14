@@ -326,3 +326,20 @@ def test_an_old_dashboard_is_not_used_as_today(tmp_path):
     code = import_brief.main(["--store", str(store), "--fundamentals", str(tmp_path / "f.json"),
                               "--briefs-dir", str(tmp_path / "briefs")])
     assert code == 2 and not (tmp_path / "briefs").exists()
+
+
+def test_todays_rows_written_as_one_file_are_read(tmp_path):
+    """db_query の結果（{id, data, ...}）を today.json にまとめて書いた形も読む（2026-12〜）。"""
+    store = tmp_path / "store"
+    store.mkdir()
+    docs = [{"id": "2026-12-08_USDJPY", "version": 1,
+             "data": _srow("2026-12-08", "USD/JPY", "up", "order")},
+            {"id": "2026-12-08_EURUSD", "version": 1,
+             "data": _srow("2026-12-08", "EUR/USD", "conflict", "exclude")}]
+    (store / "today.json").write_text(json.dumps(
+        {"plans": docs, "briefs": [{"id": "2026-12-08", "data": {"date": "2026-12-08", "headline": "h"}}]},
+        ensure_ascii=False), encoding="utf-8")
+    got = bi.read_store_dir(store)
+    assert len(got) == 1 and got[0]["brief_date"] == "2026-12-08"
+    assert got[0]["pairs"]["USDJPY"]["lean"] == "up" and got[0]["pairs"]["EURUSD"]["excluded"]
+    assert got[0]["headline"] == "h"
