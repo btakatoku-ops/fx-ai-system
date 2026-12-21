@@ -295,6 +295,98 @@ def read_store_dir(root: Path) -> List[Dict]:
     return out
 
 
+# ------------------------------------------------------------ 定期タスクの記録から読む（2026-12-21〜）
+#
+# 定期タスクがファイルを書く（Write）には毎回許可が要り、無人の朝は許可待ちのまま約50分で
+# 止まっていた（12/09〜12/18 の10回中8回）。読むだけの db_query は許可が要らないので、
+# タスクは読むだけにし、**その記録（~/.claude/projects の .jsonl）に残った db_query の結果を
+# ここで機械的に読む**。Claude が写し直さないので、写し間違いも起きない。
+# 信じるのは「ダッシュボードの slug に対する db_query」の結果だけ。
+
+# ダッシュボードの番号は公開リポジトリに載せない。git の対象外の data/briefs/dashboard_slug.txt
+# （または環境変数 FX_BRIEF_SLUG）に置く。無ければ記録からは何も読まない
+_SLUG_FILE = Path(__file__).resolve().parents[2] / "data" / "briefs" / "dashboard_slug.txt"
+
+
+def dashboard_slug() -> str:
+    import os
+    env = os.environ.get("FX_BRIEF_SLUG", "").strip()
+    if env:
+        return env
+    try:
+        return _SLUG_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+_COLLECTIONS = {"data/fx/plans": "plans", "data/fx/briefs": "briefs"}
+
+
+def _result_text(content) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(str(x.get("text", "")) for x in content if isinstance(x, dict))
+    return ""
+
+
+def read_transcripts(paths: List[Path], slug: Optional[str] = None) -> List[Dict]:
+    """記録の中の db_query の結果から、日付ごとの ``from_store`` の結果を作る。"""
+    slug = slug if slug is not None else dashboard_slug()
+    if not slug:
+        return []
+    by_day: Dict[str, Dict[str, Dict]] = {}
+    briefs: Dict[str, Dict] = {}
+    for path in paths:
+        uses: Dict[str, str] = {}               # tool_use の id → 種類（plans / briefs）
+        try:
+            lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            if "db_query" not in line and "tool_result" not in line:
+                continue
+            try:
+                msg = (json.loads(line).get("message") or {})
+            except ValueError:
+                continue
+            content = msg.get("content")
+            if not isinstance(content, list):
+                continue
+            for part in content:
+                if not isinstance(part, dict):
+                    continue
+                if part.get("type") == "tool_use" and str(part.get("name", "")).endswith("db_query"):
+                    inp = part.get("input") or {}
+                    kind = _COLLECTIONS.get(str(inp.get("collection")))
+                    if kind and str(inp.get("slug")) == slug:
+                        uses[str(part.get("id"))] = kind
+                elif part.get("type") == "tool_result" and str(part.get("tool_use_id")) in uses:
+                    kind = uses[str(part["tool_use_id"])]
+                    for row in _result_text(part.get("content")).splitlines():
+                        row = row.strip()
+                        if not row.startswith("{"):
+                            continue
+                        try:
+                            doc = json.loads(row)
+                        except ValueError:
+                            continue
+                        data = doc.get("data") if isinstance(doc, dict) else None
+                        if not isinstance(data, dict) or not data.get("date"):
+                            continue
+                        if kind == "plans":
+                            by_day.setdefault(str(data["date"]), {})[str(data.get("pair"))] = data
+                        else:
+                            briefs[str(data["date"])] = data
+    out = []
+    for day, rows in by_day.items():
+        try:
+            out.append(from_store(list(rows.values()), briefs.get(day)))
+        except (BriefFormatError, ValueError):
+            continue
+    return out
+
+
 def pick_newest(docs: List[Dict]) -> Optional[Dict]:
     return max(docs, key=lambda d: d["brief_at"]) if docs else None
 

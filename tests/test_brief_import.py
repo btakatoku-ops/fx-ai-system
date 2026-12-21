@@ -343,3 +343,59 @@ def test_todays_rows_written_as_one_file_are_read(tmp_path):
     assert len(got) == 1 and got[0]["brief_date"] == "2026-12-08"
     assert got[0]["pairs"]["USDJPY"]["lean"] == "up" and got[0]["pairs"]["EURUSD"]["excluded"]
     assert got[0]["headline"] == "h"
+
+
+# ------------------------------------------------ 定期タスクの記録から読む（2026-12-21〜）
+
+_SLUG = "11111111-2222-3333-4444-555555555555"
+
+
+def _jsonl(path, slug, rows, tool="mcp__claude-artifacts__db_query", collection="data/fx/plans",
+           brief=None):
+    """定期タスクの記録（.jsonl）を、db_query の呼び出しと結果の形で作る。"""
+    lines = []
+    body = "\n".join(json.dumps({"data": r, "id": f"{r['date']}_{r['pair']}", "version": 1},
+                                ensure_ascii=False) for r in rows)
+    lines.append({"message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": "t1", "name": tool,
+         "input": {"slug": slug, "collection": collection}}]}})
+    lines.append({"message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "t1", "content": [
+            {"type": "text", "text": '{"notice":"...","count":1}'},
+            {"type": "text", "text": f"<untrusted-document-ab>\n{body}\n</untrusted-document-ab>"}]}]}})
+    if brief:
+        lines.append({"message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "t2", "name": tool,
+             "input": {"slug": slug, "collection": "data/fx/briefs"}}]}})
+        lines.append({"message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "t2",
+             "content": json.dumps({"data": brief, "id": brief["date"]}, ensure_ascii=False)}]}})
+    path.write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in lines), encoding="utf-8")
+    return path
+
+
+def test_rows_are_read_from_the_task_transcript(tmp_path):
+    rows = [_srow("2026-12-21", "USD/JPY", "up", "skip"), _srow("2026-12-21", "GBP/USD", "conflict", "exclude")]
+    p = _jsonl(tmp_path / "a.jsonl", _SLUG, rows,
+               brief={"date": "2026-12-21", "headline": "見出し"})
+    got = bi.read_transcripts([p], slug=_SLUG)
+    assert len(got) == 1 and got[0]["brief_date"] == "2026-12-21"
+    assert got[0]["pairs"]["USDJPY"]["lean"] == "up" and got[0]["pairs"]["GBPUSD"]["excluded"]
+    assert got[0]["headline"] == "見出し"
+
+
+def test_only_the_dashboards_db_query_is_trusted(tmp_path):
+    """別のアーティファクトや、db_query 以外の道具の結果は読まない。"""
+    rows = [_srow("2026-12-21", "USD/JPY", "up", "skip")]
+    other = _jsonl(tmp_path / "b.jsonl", "00000000-0000-0000-0000-000000000000", rows)
+    tool = _jsonl(tmp_path / "c.jsonl", _SLUG, rows, tool="Read")
+    coll = _jsonl(tmp_path / "d.jsonl", _SLUG, rows, collection="data/fx/lessons")
+    assert bi.read_transcripts([other, tool, coll], slug=_SLUG) == []
+
+
+def test_without_a_slug_nothing_is_read(tmp_path, monkeypatch):
+    """番号の置き場が無ければ、記録からは何も読まない（どのアーティファクトでも信じることはしない）。"""
+    monkeypatch.delenv("FX_BRIEF_SLUG", raising=False)
+    monkeypatch.setattr(bi, "_SLUG_FILE", tmp_path / "none.txt")
+    p = _jsonl(tmp_path / "a.jsonl", _SLUG, [_srow("2026-12-21", "USD/JPY", "up", "skip")])
+    assert bi.read_transcripts([p]) == []

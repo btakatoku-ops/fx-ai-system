@@ -59,6 +59,12 @@ if ($start.Minute -lt 5) {
 }
 $session = & $py scripts/record_session_board.py 2>&1
 $sessionCode = $LASTEXITCODE
+# **今日のブリーフがまだなら取り込む**（2026-12-21）。定期タスク（8:34・8:50）はファイルを書く許可を
+# 待ったまま止まることが多かった（12/09〜12/18 の10回中8回）。タスクはダッシュボードを読むだけにし、
+# その記録に残った読み取り結果を、ここで機械的に取り込む。取り込み済みならすぐ終わる
+$brief = & $py scripts/import_brief.py --scan-recent --if-missing 2>&1
+$briefCode = $LASTEXITCODE
+$briefNew = ($briefCode -eq 0 -and -not ($brief -match '取り込み済み'))
 $pageCode = "-"
 $extraCode = "-"
 if ($start.Minute % 15 -lt 5) {
@@ -76,6 +82,8 @@ $secs = [int]((Get-Date) - $start).TotalSeconds
 
 $line = "{0:yyyy-MM-dd HH:mm} 相場={1} 相関={2} ページ={3} {4}秒" -f $start, $pairsCode, $driversCode, $pageCode, $secs
 if ($extraCode -ne "-") { $line += " 候補=$extraCode" }
+if ($briefNew) { $line += " ブリーフ=取り込み" }
+elseif ($briefCode -ne 0 -and $briefCode -ne 2) { $line += " ブリーフ=失敗($briefCode)" }
 if ($pairsCode -ne 0) {
     # 書き込めなかったファイルの行（「×」）があれば、それを優先して残す
     $why = @($pairs | Where-Object { "$_" -match '^\s*×|書き込めなかった' } | Select-Object -Last 3)

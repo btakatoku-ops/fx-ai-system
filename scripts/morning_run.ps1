@@ -66,6 +66,10 @@ if (-not $core) { $core = "USDJPY,GBPJPY,EURJPY" }
 Step "直近の足の継ぎ足し" @("scripts/fetch_yahoo.py", "--pairs", $core, "--out", "data/real", "--pause", "0.6", "--recent", "--wait", "900") 1 | Out-Null
 Step "相関の材料" @("scripts/fetch_drivers.py") | Out-Null
 Step "経済指標" @("scripts/fetch_calendar.py") | Out-Null
+# 今日のブリーフがまだなら、定期タスク（8:34）がダッシュボードを読んだ記録から取り込む（2026-12-21）。
+# まだ無い（終了コード 2）のは失敗ではないので Step にしない。5分ごとの処理でも同じことをする
+$got = & $py scripts/import_brief.py --scan-recent --if-missing 2>&1
+"  ブリーフ: " + (($got | Select-Object -Last 1) -join "") | Add-Content -Path $log -Encoding utf8
 $brief = Step "朝の確認" @("scripts/morning_brief.py")
 $brief | Where-Object { $_ -notmatch '"logger"' } | ForEach-Object { "    $_" } |
     Add-Content -Path $log -Encoding utf8

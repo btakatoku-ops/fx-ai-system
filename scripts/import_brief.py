@@ -67,6 +67,35 @@ def scan_recent(hours: float) -> List[Path]:
 STORE_DIR = ROOT / "data" / "briefs" / "store"
 
 
+def recent_transcripts(hours: float) -> List[Path]:
+    """定期タスクの記録（~/.claude/projects/*/*.jsonl）のうち、直近でダッシュボードを読んだもの。
+
+    2026-12-21 から、定期タスクは db_query で読むだけにした（書く許可を待って止まるため）。
+    その結果は記録に残るので、ここで探す。中身の読み取りは brief_import.read_transcripts。
+    """
+    import time
+
+    projects = Path.home() / ".claude" / "projects"
+    if not projects.exists():
+        return []
+    slug = bi.dashboard_slug()
+    if not slug:
+        return []
+    limit = time.time() - hours * 3600
+    found = []
+    for p in projects.glob("*/*.jsonl"):
+        try:
+            if p.stat().st_mtime < limit:
+                continue
+            with p.open(encoding="utf-8", errors="replace") as f:
+                if slug not in f.read():
+                    continue
+        except OSError:
+            continue
+        found.append(p)
+    return found
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -86,11 +115,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     help="アーティファクトの URL（HTML と同じ順に。省略可）")
     ap.add_argument("--allow-old", action="store_true",
                     help="今日のブリーフでなくても取り込む")
+    ap.add_argument("--if-missing", action="store_true",
+                    help="今日のブリーフをもう取り込んでいれば何もしない（5分ごとの処理から呼ぶ）")
+    ap.add_argument("--transcript-hours", type=float, default=12.0,
+                    help="--scan-recent で定期タスクの記録を探す範囲（時間）")
     ap.add_argument("--fundamentals", default=str(board_mod.FUNDAMENTALS_PATH))
     ap.add_argument("--briefs-dir", default=str(bi.BRIEFS_DIR))
     a = ap.parse_args(argv)
 
+    if a.if_missing:
+        have = bi.load_latest(Path(a.briefs_dir) / bi.LATEST)
+        if have and have.get("brief_date") == datetime.now(bi.JST).date().isoformat():
+            print(f"今日（{have['brief_date']}）のブリーフは取り込み済みです。")
+            return 0
+
     docs: List[dict] = []
+    if a.scan_recent:
+        logs = recent_transcripts(a.transcript_hours)
+        for doc in bi.read_transcripts(logs):
+            doc["url"] = ""
+            docs.append(doc)
+            print(f"・{doc['brief_date']} のダッシュボード（{len(doc['pairs'])} 銘柄）: 定期タスクの記録")
     paths = list(a.html)
     if a.scan_recent:
         paths += [str(p) for p in scan_recent(a.scan_hours)]
